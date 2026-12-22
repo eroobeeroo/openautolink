@@ -30,9 +30,9 @@ import com.openautolink.app.data.AppPreferences
 @Composable
 internal fun FloatingOalButtonSetting(
     selectedShape: String,
-    onShapeSelected: (String) -> Unit,
     autoHide: Boolean = false,
     onAutoHideChange: ((Boolean) -> Unit)? = null,
+    onShapeSelected: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().selectableGroup()) {
         SectionHeader("Floating OAL button")

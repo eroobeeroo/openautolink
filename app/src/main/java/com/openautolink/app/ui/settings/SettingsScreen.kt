@@ -930,8 +930,8 @@ private fun DisplayTab(
         Spacer(Modifier.height(16.dp))
         LauncherIconSetting()
         Spacer(Modifier.height(16.dp))
-        FloatingOalButtonSetting(uiState.overlayButtonShape, viewModel::updateOverlayButtonShape,
-            uiState.overlayButtonAutoHide, viewModel::updateOverlayButtonAutoHide)
+        FloatingOalButtonSetting(uiState.overlayButtonShape, uiState.overlayButtonAutoHide,
+            viewModel::updateOverlayButtonAutoHide, viewModel::updateOverlayButtonShape)
         Spacer(Modifier.height(16.dp))
         SectionHeader("Shared")
         SectionHeader("Display coverage")
