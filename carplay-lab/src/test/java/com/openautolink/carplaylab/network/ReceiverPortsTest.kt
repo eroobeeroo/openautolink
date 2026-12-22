@@ -104,4 +104,21 @@ class ReceiverPortsTest {
         val held = List(count) { udp() }
         return try { held.map { it.localPort } } finally { held.forEach { it.close() } }
     }
+
+    @Test fun controlFallsBackWhenFactoryCarPlayOwnsThePreferredPort() {
+        val local = java.net.InetAddress.getByName("127.0.0.1")
+        val free = List(2) { java.net.ServerSocket(0, 1, local) }
+        val (fallback, spare) = free.map { it.localPort }
+        free.forEach { it.close() }
+        java.net.ServerSocket().use { factory ->
+            // Vehicle receivers bind the wildcard address, not only the hotspot interface.
+            factory.bind(java.net.InetSocketAddress(0))
+            val ports = ReceiverPorts(local, factory.localPort, listOf(fallback, spare), listOf(5020),
+                controlFallbacks = listOf(fallback))
+            ports.openTcp(ReceiverPortRole.CONTROL, 1).use { control ->
+                org.junit.Assert.assertEquals(fallback, control.localPort)
+                ports.openTcp(ReceiverPortRole.EVENT, 1).use { org.junit.Assert.assertEquals(spare, it.localPort) }
+            }
+        }
+    }
 }

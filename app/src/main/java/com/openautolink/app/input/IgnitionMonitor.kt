@@ -72,7 +72,10 @@ object IgnitionMonitor {
      */
     fun isOffOrLocked(): Boolean = _ignitionState.value.let { it == 1 || it == 2 }
 
-    fun isConfirmedParked(): Boolean = _gearSelection.value == GEAR_PARK
+    @Volatile private var stationaryOnParkingBrake = false
+
+    /** Park gear, or the manual-transmission equivalent: parking brake set, not moving, no drive/reverse gear. */
+    fun isConfirmedParked(): Boolean = _gearSelection.value == GEAR_PARK || stationaryOnParkingBrake
 
     /** Milliseconds since ignition last transitioned to OFF, or Long.MAX_VALUE if never. */
     fun msSinceIgnitionOff(): Long {
@@ -83,6 +86,7 @@ object IgnitionMonitor {
     /** Receives ignition and gear from the single process-owned full VHAL source. */
     fun acceptProcessVehicleData(data: ControlMessage.VehicleData) {
         data.ignitionState?.let(::acceptIgnitionOn)
+        stationaryOnParkingBrake = ManualTransmissionPark.isStationary(data.gearRaw, data.parkingBrake, data.speedKmh)
         data.gearRaw?.let { value ->
             _gearSelection.value = value
             if (lastLoggedGear != value) {

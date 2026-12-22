@@ -21,6 +21,9 @@ internal object CarHotspotPorts {
         require(local is Inet4Address) { "Car hotspot port policy requires IPv4; IPv6 UDP ports are unqualified" }
         return ReceiverPorts(local, control = 7000,
             tcp = listOf(5000, 5001, 6030, 6031, 30514, 30515, 1935),
-            udp = listOf(5020, 6000, 6003, 6004, 6011))
+            udp = listOf(5020, 6000, 6003, 6004, 6011),
+            // Vehicles with factory CarPlay can keep :7000 bound even with CarPlay switched off. The
+            // endpoint offer carries the actual bound port, so reuse ports already reported reachable.
+            controlFallbacks = listOf(1935, 30515))
     }
 }

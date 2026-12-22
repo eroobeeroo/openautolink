@@ -26,12 +26,21 @@ class ReceiverPortBindException internal constructor(
 }
 
 /** One immutable port plan for one selected wireless receiver. No plan means the caller's legacy bind. */
-class ReceiverPorts(val local: InetAddress, val control: Int, tcp: List<Int>, udp: List<Int>) {
+class ReceiverPorts(val local: InetAddress, val control: Int, tcp: List<Int>, udp: List<Int>,
+    controlFallbacks: List<Int> = emptyList()) {
+    /**
+     * Tried in order only when [control] is already owned, e.g. by a vehicle's built-in CarPlay receiver.
+     * These may also appear in [tcp]: a port taken for control is skipped by the auxiliary binds.
+     */
+    val controlFallbacks: List<Int> = Collections.unmodifiableList(controlFallbacks.toList())
     val tcp: List<Int> = Collections.unmodifiableList(tcp.toList())
     val udp: List<Int> = Collections.unmodifiableList(udp.toList())
     init {
         require(!local.isAnyLocalAddress && !local.isMulticastAddress) { "A scoped unicast bind address is required" }
         require(control in 1024..65535 && control !in this.tcp)
+        require(this.controlFallbacks.size <= 16 && control !in this.controlFallbacks &&
+            this.controlFallbacks.all { it in 1024..65535 } &&
+            this.controlFallbacks.distinct().size == this.controlFallbacks.size)
         require(listOf(this.tcp, this.udp).all { ports ->
             ports.isNotEmpty() && ports.size <= 16 && ports.all { it in 1024..65535 } && ports.distinct().size == ports.size
         })
@@ -39,7 +48,7 @@ class ReceiverPorts(val local: InetAddress, val control: Int, tcp: List<Int>, ud
 
     internal fun openTcp(role: ReceiverPortRole, backlog: Int): ServerSocket {
         require(role.transport == "tcp")
-        val candidates = if (role == ReceiverPortRole.CONTROL) listOf(control) else tcp
+        val candidates = if (role == ReceiverPortRole.CONTROL) listOf(control) + controlFallbacks else tcp
         return bind(role, candidates, ::ServerSocket) { socket, endpoint ->
             // Allow an exact listener restart after its own accepted connections reach TIME_WAIT.
             // Not SO_REUSEPORT: an existing listener still prevents the exact bind.

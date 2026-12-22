@@ -1,0 +1,55 @@
+name: CT5 fix build
+
+# Builds the patched app without any signing keys or CarPlay credentials.
+on:
+  push:
+    branches: [ct5-factory-carplay-fix]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository != 'mossyhub/openautolink'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;34.0.0 ndk;28.2.13676358 cmake;3.22.1'
+      - name: Download native deps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for ABI in arm64-v8a x86_64; do
+            gh release download native-deps --repo mossyhub/openautolink -p "native-deps-${ABI}.tar.gz" -O "$RUNNER_TEMP/native-deps-${ABI}.tar.gz"
+            tar xzf "$RUNNER_TEMP/native-deps-${ABI}.tar.gz" -C app/src/main/cpp/
+            test -f "app/src/main/cpp/third_party/aasdk/${ABI}/lib/libaasdk.a"
+          done
+      - name: Build unsigned bundle
+        run: |
+          bash ./gradlew :app:bundleRelease --no-daemon \
+            -PappId=com.openautolink.template -PoalBuilderUnsigned=true \
+            -PoalVersionCode=638 -PoalVersionName=0.1.637-ct5fix1
+          sha256sum app/build/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oal-ct5-unsigned
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+      - name: Focused tests
+        run: |
+          bash ./gradlew :app:testDebugUnitTest --no-daemon \
+            --tests '*ManualTransmissionParkTest' --tests '*CarHotspotPortsTest'
+          bash ./gradlew :carplay-lab:testDebugUnitTest --no-daemon \
+            --tests '*ReceiverPortsTest' --tests '*CarPlayHotspot*'
