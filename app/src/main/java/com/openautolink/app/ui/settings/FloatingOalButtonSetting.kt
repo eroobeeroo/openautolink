@@ -31,6 +31,8 @@ import com.openautolink.app.data.AppPreferences
 internal fun FloatingOalButtonSetting(
     selectedShape: String,
     onShapeSelected: (String) -> Unit,
+    autoHide: Boolean = false,
+    onAutoHideChange: ((Boolean) -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().selectableGroup()) {
         SectionHeader("Floating OAL button")
@@ -52,6 +54,17 @@ internal fun FloatingOalButtonSetting(
             selected = selectedShape == AppPreferences.OVERLAY_BUTTON_SHAPE_ROUNDED_SQUARE,
             onClick = { onShapeSelected(AppPreferences.OVERLAY_BUTTON_SHAPE_ROUNDED_SQUARE) },
         )
+    }
+    if (onAutoHideChange != null) SettingsToggleRow(
+        label = "Hide during CarPlay",
+        checked = autoHide,
+        onCheckedChange = onAutoHideChange,
+        controlModifier = Modifier.testTag("overlayButtonAutoHide"),
+    ) {
+        Text("Hide during CarPlay", style = MaterialTheme.typography.bodyLarge)
+        Text("Hides the button 10 seconds after CarPlay appears. To open OAL controls, hold three fingers " +
+            "on the CarPlay screen for about a second. The button stays visible when CarPlay is not showing.",
+            style = MaterialTheme.typography.bodyMedium)
     }
 }
 

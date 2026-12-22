@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import android.view.Surface
@@ -22,6 +23,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.openautolink.app.ui.components.ProjectionOverlayControls
 import com.openautolink.app.ui.components.StatsForNerdsOverlay
 import com.openautolink.app.ui.components.StatLine
+import com.openautolink.app.ui.components.threeFingerHold
 import androidx.compose.ui.unit.dp
 import com.openautolink.app.ui.projection.ProjectionUiState
 import com.openautolink.app.ui.projection.ProjectionViewModel
@@ -68,6 +70,9 @@ fun CarPlayProjectionLayer(
     val currentDisplayMode = androidx.compose.runtime.rememberUpdatedState(controls.displayMode)
     val display by viewModel.carPlayDisplay.collectAsStateWithLifecycle()
     val automaticResolution by viewModel.carPlayAutomaticResolution.collectAsStateWithLifecycle()
+    var menuRequest by remember { mutableIntStateOf(0) }
+    val menuGestureEnabled by androidx.compose.runtime.rememberUpdatedState(
+        CarPlayOverlayPolicy.forwardTouch(showSettings, showDiagnostics))
     var surfaceView by remember { mutableStateOf<SurfaceView?>(null) }
     var parentReceipt by remember { mutableStateOf<Pair<androidx.compose.ui.unit.IntSize, String>?>(null) }
     fun publishParent(view: SurfaceView) {
@@ -84,7 +89,7 @@ fun CarPlayProjectionLayer(
         // This already chrome-free parent is independent of any aspect-fitted video island.
         parentReceipt = coordinates.size to currentDisplayMode.value
         surfaceView?.takeIf { it.holder.surface?.isValid == true }?.let(::publishParent)
-    }.testTag("carPlayProjection")) {
+    }.threeFingerHold { if (menuGestureEnabled) menuRequest++ }.testTag("carPlayProjection")) {
         BoxWithConstraints(Modifier.align(Alignment.Center).then(
             if (automaticResolution && display.qualifiedVideoSelection == null) Modifier.fillMaxSize()
             else Modifier.aspectRatio(display.width.toFloat() / display.height))) {
@@ -143,6 +148,9 @@ fun CarPlayProjectionLayer(
             modifier = Modifier.align(Alignment.BottomEnd),
             onFileLogging = viewModel::toggleFileLogging,
             onUpload = viewModel::uploadLogsNow,
+            allowFullScreenPosition = true,
+            autoHideActive = state.evidence.telemetry?.presentationRendered == true && state.failure == null,
+            menuRequest = menuRequest,
         )
     }
 }

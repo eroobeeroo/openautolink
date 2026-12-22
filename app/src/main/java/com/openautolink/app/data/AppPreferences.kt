@@ -236,6 +236,7 @@ class AppPreferences private constructor(private val dataStore: DataStore<Prefer
         /** OAL controls/text only; never used for projection DPI or video geometry. */
         val OAL_UI_SCALE_PERCENT = intPreferencesKey("oal_ui_scale_percent")
         val OVERLAY_BUTTON_SHAPE = stringPreferencesKey("overlay_button_shape")
+        val OVERLAY_BUTTON_AUTO_HIDE = booleanPreferencesKey("overlay_button_auto_hide_carplay")
         val MIC_SOURCE = stringPreferencesKey("mic_source")
         // Manual override for the head unit's Bluetooth MAC, advertised in
         // the AA ServiceDiscoveryResponse's bluetooth_service.car_address.
@@ -784,6 +785,9 @@ class AppPreferences private constructor(private val dataStore: DataStore<Prefer
         normalizeOverlayButtonShape(prefs[OVERLAY_BUTTON_SHAPE])
     }
 
+    /** CarPlay only: hide the floating logo once projected video is on screen. */
+    val overlayButtonAutoHide: Flow<Boolean> = dataStore.data.map { it[OVERLAY_BUTTON_AUTO_HIDE] ?: false }
+
     val micSource: Flow<String> = dataStore.data.map { prefs ->
         prefs[MIC_SOURCE] ?: DEFAULT_MIC_SOURCE
     }
@@ -1300,6 +1304,10 @@ class AppPreferences private constructor(private val dataStore: DataStore<Prefer
 
     suspend fun setOverlayButtonShape(shape: String) {
         dataStore.edit { it[OVERLAY_BUTTON_SHAPE] = normalizeOverlayButtonShape(shape) }
+    }
+
+    suspend fun setOverlayButtonAutoHide(enabled: Boolean) {
+        dataStore.edit { it[OVERLAY_BUTTON_AUTO_HIDE] = enabled }
     }
 
     suspend fun setMicSource(source: String) {

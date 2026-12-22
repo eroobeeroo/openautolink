@@ -39,7 +39,7 @@ jobs:
         run: |
           bash ./gradlew :app:bundleRelease --no-daemon \
             -PappId=com.openautolink.template -PoalBuilderUnsigned=true \
-            -PoalVersionCode=638 -PoalVersionName=0.1.637-ct5fix1
+            -PoalVersionCode=639 -PoalVersionName=0.1.637-ct5fix2
           sha256sum app/build/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         with:
@@ -50,6 +50,9 @@ jobs:
       - name: Focused tests
         run: |
           bash ./gradlew :app:testDebugUnitTest --no-daemon \
-            --tests '*ManualTransmissionParkTest' --tests '*CarHotspotPortsTest'
+            --tests '*ManualTransmissionParkTest' --tests '*CarHotspotPortsTest' \
+            --tests '*CarPlayLogoHideTest' --tests '*OverlaySafeAreaTest' --tests '*OverlayButtonPositionTest' \
+            --tests '*FlexibleOverlayTest' --tests '*ProjectionOverlayLayoutTest' --tests '*FloatingOalButtonStyleTest' \
+            --tests '*CarPlayOverlayContractTest'
           bash ./gradlew :carplay-lab:testDebugUnitTest --no-daemon \
             --tests '*ReceiverPortsTest' --tests '*CarPlayHotspot*'

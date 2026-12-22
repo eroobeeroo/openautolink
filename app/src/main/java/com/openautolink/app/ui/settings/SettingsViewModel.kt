@@ -55,6 +55,7 @@ data class SettingsUiState(
     val displayMode: String = AppPreferences.DEFAULT_DISPLAY_MODE,
     val oalUiScalePercent: Int = AppPreferences.DEFAULT_OAL_UI_SCALE_PERCENT,
     val overlayButtonShape: String = AppPreferences.DEFAULT_OVERLAY_BUTTON_SHAPE,
+    val overlayButtonAutoHide: Boolean = false,
     val micSource: String = AppPreferences.DEFAULT_MIC_SOURCE,
     val btMacOverride: String = AppPreferences.DEFAULT_BT_MAC_OVERRIDE,
     val videoScalingMode: String = AppPreferences.DEFAULT_VIDEO_SCALING_MODE,
@@ -807,6 +808,7 @@ class SettingsViewModel @JvmOverloads constructor(
         preferences.evContributionConsent,
         preferences.oalUiScalePercent,
         preferences.overlayButtonShape,
+        preferences.overlayButtonAutoHide,
     ) { values: Array<Any> ->
         SettingsUiState(
             videoAutoNegotiate = values[0] as Boolean,
@@ -862,6 +864,7 @@ class SettingsViewModel @JvmOverloads constructor(
             evContributionConsent = values[50] as Boolean,
             oalUiScalePercent = values[51] as Int,
             overlayButtonShape = values[52] as String,
+            overlayButtonAutoHide = values[53] as Boolean,
         )
     }.stateIn(
         viewModelScope,
@@ -1100,6 +1103,10 @@ class SettingsViewModel @JvmOverloads constructor(
     /** Local appearance preference applies immediately without reconnecting. */
     fun updateOverlayButtonShape(shape: String) {
         viewModelScope.launch { preferences.setOverlayButtonShape(shape) }
+    }
+
+    fun updateOverlayButtonAutoHide(enabled: Boolean) {
+        viewModelScope.launch { preferences.setOverlayButtonAutoHide(enabled) }
     }
 
     fun updateDisplayMode(mode: String) {

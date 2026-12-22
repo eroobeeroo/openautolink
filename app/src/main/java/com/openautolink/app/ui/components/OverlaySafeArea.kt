@@ -53,11 +53,15 @@ internal val LocalOverlaySafeAreaOrigin = compositionLocalOf { Offset.Zero }
  *
  * There is intentionally no full-screen pointer handler. Empty space remains available
  * to the projected app. Children receive only the visible safe area's constraints.
+ *
+ * [respectInsets] = false is for a parent that already avoids visible bars, when the vehicle
+ * reports a far larger cutout than its curved glass hides. Window/parent clipping still applies.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OverlaySafeArea(
     modifier: Modifier = Modifier,
+    respectInsets: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val view = LocalView.current
@@ -66,10 +70,10 @@ internal fun OverlaySafeArea(
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // These are physical left/right, not start/end; layoutDirection is used only by
     // the WindowInsets API to resolve any directional implementation.
-    val leftInset = safeInsets.getLeft(density, layoutDirection)
-    val topInset = safeInsets.getTop(density)
-    val rightInset = safeInsets.getRight(density, layoutDirection)
-    val bottomInset = safeInsets.getBottom(density)
+    val leftInset = if (!respectInsets) 0 else safeInsets.getLeft(density, layoutDirection)
+    val topInset = if (!respectInsets) 0 else safeInsets.getTop(density)
+    val rightInset = if (!respectInsets) 0 else safeInsets.getRight(density, layoutDirection)
+    val bottomInset = if (!respectInsets) 0 else safeInsets.getBottom(density)
     // Physical spacing must not grow with the OAL interface size.
     val marginPx = 2f * view.resources.displayMetrics.density
     var geometry by remember(view) { mutableStateOf<OverlayWindowGeometry?>(null) }

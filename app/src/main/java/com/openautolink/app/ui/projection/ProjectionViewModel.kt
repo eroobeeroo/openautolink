@@ -110,6 +110,7 @@ data class ProjectionUiState(
     val overlayPhoneSwitchButton: Boolean = AppPreferences.DEFAULT_OVERLAY_PHONE_SWITCH_BUTTON,
     val overlayReconnectButton: Boolean = AppPreferences.DEFAULT_OVERLAY_RECONNECT_BUTTON,
     val overlayButtonShape: String = AppPreferences.DEFAULT_OVERLAY_BUTTON_SHAPE,
+    val overlayButtonAutoHide: Boolean = false,
 )
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -2381,6 +2382,7 @@ class ProjectionViewModel(application: Application) : AndroidViewModel(applicati
         preferences.projectionConnectionPolicy.state,
         startupChoice.map { it != null }, preparingWirelessCarPlay, alwaysInPark,
         preferences.overlayButtonShape,
+        preferences.overlayButtonAutoHide,
     ) { values ->
         ProjectionUiState(
             sessionState = values[0] as SessionState,
@@ -2423,6 +2425,7 @@ class ProjectionViewModel(application: Application) : AndroidViewModel(applicati
             preparingWirelessCarPlay = values[36] as Boolean,
             alwaysInPark = values[37] as Boolean,
             overlayButtonShape = values[38] as String,
+            overlayButtonAutoHide = values[39] as Boolean,
         )
     }.stateIn(
         viewModelScope,

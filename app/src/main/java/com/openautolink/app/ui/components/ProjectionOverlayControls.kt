@@ -46,6 +46,7 @@ internal data class OverlayControl(
 )
 
 private const val MENU_DRAG_HINT = "Hold and drag me where you want me"
+internal const val LOGO_AUTO_HIDE_MS = 10_000L
 private const val MENU_DRAG_HINT_DISMISSED = "menu_drag_hint_dismissed"
 
 /** Shared AA/CarPlay menu. Only the logo floats; Settings is always available. */
@@ -61,6 +62,12 @@ fun ProjectionOverlayControls(
     onUpload: (() -> Unit)? = null,
     onSimulateIgnition: (() -> Unit)? = null,
     enableDriverVideoRestore: Boolean = false,
+    /** Requires a caller-provided menu gesture so an off-glass logo is always recoverable. */
+    allowFullScreenPosition: Boolean = false,
+    /** True only while projected video is actually visible. */
+    autoHideActive: Boolean = false,
+    /** Each increment opens the controls menu without needing the logo. */
+    menuRequest: Int = 0,
 ) = com.openautolink.app.ui.theme.OalUiScale {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -73,6 +80,24 @@ fun ProjectionOverlayControls(
     val alwaysInPark by rememberUpdatedState(uiState.alwaysInPark)
     var menuOpen by remember { mutableStateOf(false) }
     var phoneSettingsStatus by remember { mutableStateOf<String?>(null) }
+    var handledMenuRequest by remember { mutableIntStateOf(menuRequest) }
+    LaunchedEffect(menuRequest) {
+        if (menuRequest != handledMenuRequest) {
+            handledMenuRequest = menuRequest
+            phoneSettingsStatus = null
+            menuOpen = true
+        }
+    }
+    val autoHide = autoHideActive && uiState.overlayButtonAutoHide
+    var logoHidden by remember { mutableStateOf(false) }
+    // Closing the menu restarts the grace period, leaving time to drag the logo.
+    LaunchedEffect(autoHide, menuOpen) {
+        logoHidden = false
+        if (autoHide && !menuOpen) {
+            kotlinx.coroutines.delay(LOGO_AUTO_HIDE_MS)
+            logoHidden = true
+        }
+    }
     val driverVideoRestore = if(enableDriverVideoRestore) rememberProductionDriverVideoRestore() else null
     // Old show-floating-button preferences do not hide actions in this menu.
     // Callback/capability availability and the actual diagnostic enable flags do.
@@ -176,7 +201,7 @@ fun ProjectionOverlayControls(
         }
     }
     val physicalDensity = view.resources.displayMetrics.density
-    OverlaySafeArea(modifier) {
+    if (!logoHidden) OverlaySafeArea(modifier, respectInsets = !allowFullScreenPosition) {
         val origin = LocalOverlaySafeAreaOrigin.current
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
             val width = constraints.maxWidth.toFloat()
