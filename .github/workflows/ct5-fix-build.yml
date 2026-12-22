@@ -53,6 +53,8 @@ jobs:
             --tests '*ManualTransmissionParkTest' --tests '*CarHotspotPortsTest' \
             --tests '*CarPlayLogoHideTest' --tests '*OverlaySafeAreaTest' --tests '*OverlayButtonPositionTest' \
             --tests '*FlexibleOverlayTest' --tests '*ProjectionOverlayLayoutTest' --tests '*FloatingOalButtonStyleTest' \
-            --tests '*CarPlayOverlayContractTest'
+            --tests '*CarPlayOverlayContractTest' --tests '*BluetoothStartupRetryTest' \
+            --tests '*OalCarPlayRuntimeResourcesTest' --tests '*CarPlayStartupLink*' --tests '*CarPlayCoordinatorTest' \
+            --tests '*ManualBluetoothRuntimeWiringTest'
           bash ./gradlew :carplay-lab:testDebugUnitTest --no-daemon \
             --tests '*ReceiverPortsTest' --tests '*CarPlayHotspot*'

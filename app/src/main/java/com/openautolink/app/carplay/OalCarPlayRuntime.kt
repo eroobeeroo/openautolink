@@ -526,7 +526,7 @@ class OalCarPlayRuntime internal constructor(
         admitWireless()
         val startedAt = SystemClock.elapsedRealtime()
         var lastCandidateFailure: Exception? = null
-        val authenticated = openAuthenticatedBootstrap(adapter, candidates,
+        fun openOnce() = openAuthenticatedBootstrap(adapter, candidates,
             { SystemClock.elapsedRealtime() - startedAt < 90_000L }, { lastCandidateFailure = it },
         ) { address, session ->
             connectionStage("bootstrap-identification")
@@ -541,7 +541,18 @@ class OalCarPlayRuntime internal constructor(
             Iap2MfiAuthenticationClient(auth).run(session, 20_000) { }
             admitPeer(address)
             status("CarPlay receiver MFi authentication accepted · phone AirPlay trust pending")
-        } ?: throw CarPlayConnectionFailure(CarPlayFailureKind.BOOTSTRAP_IDENTIFICATION,
+        }
+        var opened = openOnce()
+        while (opened == null && BluetoothStartupRetry.shouldRetry(SystemClock.elapsedRealtime() - startedAt,
+                lastConnectionStage, lastCandidateFailure, preparedStartupLink != null)) {
+            status("CarPlay phone Bluetooth not ready; retrying")
+            val resumeAt = SystemClock.elapsedRealtime() + BluetoothStartupRetry.PAUSE_MS
+            while (SystemClock.elapsedRealtime() < resumeAt) { admitWireless(); Thread.sleep(100) }
+            admitWireless()
+            lastCandidateFailure = null
+            opened = openOnce()
+        }
+        val authenticated = opened ?: throw CarPlayConnectionFailure(CarPlayFailureKind.BOOTSTRAP_IDENTIFICATION,
             network.manualPeer != null, lastCandidateFailure)
         val bootstrap = checkNotNull(authenticated.session)
         val selectedPhoneAddress = authenticated.address
